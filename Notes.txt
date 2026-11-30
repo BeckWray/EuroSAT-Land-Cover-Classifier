@@ -1,0 +1,7 @@
+- Setup details (pytorch stable 2.15.0, cuda 13.4, 3080ti gpu)
+- Dataset facts (size, classes, class counts)
+- Split sizes and seed
+- Each training run: settings and results
+- Bugs hit and how you fixed them
+- Final test accuracy
+- Which classes were confused and your guesses why

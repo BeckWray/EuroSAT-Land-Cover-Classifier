@@ -1,16 +1,43 @@
 - Setup details (pytorch stable 2.15.0, cuda 13.4, 3080ti gpu)
+
+
 - Dataset facts (
     Total: 27,000 images, 
     Class Names: 'AnnualCrop', 'Forest', 'HerbaceousVegetation', 'Highway', 'Industrial', 'Pasture', 'PermanentCrop', 'Residential', 'River', 'SeaLake',
     Class ID's: 'AnnualCrop': 0, 'Forest': 1, 'HerbaceousVegetation': 2, 'Highway': 3, 'Industrial': 4, 'Pasture': 5, 'PermanentCrop': 6, 'Residential': 7, 'River': 8, 'SeaLake': 9
     Amount of images per ID: 0: 3000, 1: 3000, 2: 3000, 7: 3000, 9: 3000, 3: 2500, 4: 2500, 6: 2500, 8: 2500, 5: 2000
 )
-- Split sizes and seed (Take 70% of each class for training. An equivalent amount from each, not 70% of all data. That way there is an even split of training and leftover images for testing)
+
+- Split sizes and seed 
+    (Take 70% of each class for training. An equivalent amount from each, not 70% of all data. That way there is an even split of training and leftover images for testing)
+    I went with a 70/15/15 split (a common split), because that leaves 18900/4050/4050 for training/validation/testing respectively. I felt like that leave a good balance of heavy training with enough images left to perform good validation.
+    i set the random_state seed to 1. Since the number is arbitrary, i just decided to pick an easy to remember number (i.e. 1).
+    I checked for overlapping data in the splits by converting them to sets and using .intersection(), and they were all clean (len() of the intserctions returned 0).
+
+
 - Each training run: settings and results
-- Bugs hit and how you fixed them
-- Final test accuracy
-- Which classes were confused and your guesses why (My pre-training guess is that forest-sealake, permanentcrop-annualcrop, and forest-pasture are pairs that will be tricky for the model because they are very similar in texture and color.)
+    Adam, learning rate 0.0001, batch size 32, the whole network trained, 1 epoch, average training loss 0.216 (first run with no validation or test (just making sure the training loop worked))
+    Adam, learning rate 0.0001, batch size 32, 1 epoch, average training loss 0.221, validation accuracy 97% (second run with validation but no test (making sure validation loop worked))
+
+
+- Bugs hit and how you fixed them 
+    day 1:
+    imshow failed because i was passing it the whole (image, label) tuple instead of the image. I fixed this by accessing the correct index from the tuple.
+    imshow rejected the (3, 64, 64) tensor because imshow required reordering with permute (64, 64, 3)
+    day 2:
+    had some trouble figuring out how transform worked, ended up need help from ai for it
+    tried to run model.to(device) before model.fc. model.fc creates a new layer and would have been run on my cpu
+    i was using enumerate in my training loop because i thought i could unpack it the same way that i did for the image_indexes loop. But this would have been wrong for image and label. Instead i had to loop through tuple that was already in train_set_loader
+
+
+- Which classes were confused and your guesses why 
+    (My pre-training guess is that forest-sealake, permanentcrop-annualcrop, and forest-pasture are pairs that will be tricky for the model because they are very similar in texture and color.)
+
+
 - What training does. 
     The model will determine how good or bad a guess is from the loss number, which will be high for bad guesses and low for good ones. The loss number output will be compared with the true label of the data. Then, it will compute the gradient for which direction the weights need to be nudged to decrease the loss. Finally, the optimizer updates the weights and moves them based on the gradient. 
     I think that training will be taking common colors and patterns in the pixels of the images and applying weights to them based on the patterns that can be found.
 - when using imshow, the image data must be shape (H x W x C), while pytorch wants (C x H x W) for tensors because it uses channels first. 
+
+
+- Final test accuracy

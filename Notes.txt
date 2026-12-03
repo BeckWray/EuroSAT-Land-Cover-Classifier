@@ -15,9 +15,6 @@
     I checked for overlapping data in the splits by converting them to sets and using .intersection(), and they were all clean (len() of the intserctions returned 0).
 
 
-- Each training run: settings and results
-    Adam, learning rate 0.0001, batch size 32, the whole network trained, 1 epoch, average training loss 0.216 (first run with no validation or test (just making sure the training loop worked))
-    Adam, learning rate 0.0001, batch size 32, 1 epoch, average training loss 0.221, validation accuracy 97% (second run with validation but no test (making sure validation loop worked))
 
 
 - Bugs hit and how you fixed them 
@@ -28,16 +25,249 @@
     had some trouble figuring out how transform worked, ended up need help from ai for it
     tried to run model.to(device) before model.fc. model.fc creates a new layer and would have been run on my cpu
     i was using enumerate in my training loop because i thought i could unpack it the same way that i did for the image_indexes loop. But this would have been wrong for image and label. Instead i had to loop through tuple that was already in train_set_loader
-
+    day 3:
+    accidentally put the evaluate function print line above the load_state_dict line, so i thought my validation loss was 0.17 when it was really 0.97
 
 - Which classes were confused and your guesses why 
     (My pre-training guess is that forest-sealake, permanentcrop-annualcrop, and forest-pasture are pairs that will be tricky for the model because they are very similar in texture and color.)
-
 
 - What training does. 
     The model will determine how good or bad a guess is from the loss number, which will be high for bad guesses and low for good ones. The loss number output will be compared with the true label of the data. Then, it will compute the gradient for which direction the weights need to be nudged to decrease the loss. Finally, the optimizer updates the weights and moves them based on the gradient. 
     I think that training will be taking common colors and patterns in the pixels of the images and applying weights to them based on the patterns that can be found.
 - when using imshow, the image data must be shape (H x W x C), while pytorch wants (C x H x W) for tensors because it uses channels first. 
 
+- Each training run: settings and results
+    Adam, learning rate 0.0001, batch size 32, the whole network trained, 1 epoch, average training loss 0.216 (first run with no validation or test (just making sure the training loop worked))
+    Adam, learning rate 0.0001, batch size 32, 1 epoch, average training loss 0.221, validation accuracy 97% (second run with validation but no test (making sure validation loop worked))
 
-- Final test accuracy
+    First full run: Over 5 epochs (Adam, learning rate 0.001, batch size 32, with training and validation but no test. Training loss continued to drop, but validation accuracy gain flattened after a steep drop on the first epoch):
+        Each epoch took ~1minute 30seconds
+
+        Epoch Number: 1
+        Average Training Loss: 0.2236
+        Validation Accuracy: 0.9652
+
+        Epoch Number: 2
+        Average Training Loss: 0.0761
+        Validation Accuracy: 0.9738
+
+        Epoch Number: 3
+        Average Training Loss: 0.0481
+        Validation Accuracy: 0.9743
+
+        Epoch Number: 4
+        Average Training Loss: 0.0409
+        Validation Accuracy: 0.9748
+
+        Epoch Number: 5
+        Average Training Loss: 0.0323
+        Validation Accuracy: 0.9751
+
+    Second Run: (Adam, learning rate 0.001, batch size 32, with training and validation but no test. Training loss continued to drop, but validation accuracy and loss got worse after epoch 3, showing signs of overfitting)
+        Training loss falls every epoch (0.221 to 0.025), and training accuracy climbs to 99.2%.
+        Validation loss falls until epoch 3 (0.072), then rises at epochs 4 and 5 (0.082, then 0.102). Validation accuracy peaks at epoch 3 (97.95%) and slips afterward.
+        By epoch 5, training accuracy is about 2 points above validation accuracy (99.2% vs. 97.1%).
+
+        Epoch Number: 1
+        Average Training Loss: 0.2208
+        Training Accuracy: 0.9306
+        Validation Accuracy: 0.9565
+        Average Validation Loss: 0.1236
+
+        Epoch Number: 2
+        Average Training Loss: 0.0860
+        Training Accuracy: 0.9719
+        Validation Accuracy: 0.9667
+        Average Validation Loss: 0.0903
+
+        Epoch Number: 3
+        Average Training Loss: 0.0488
+        Training Accuracy: 0.9852
+        Validation Accuracy: 0.9795
+        Average Validation Loss: 0.0719
+
+        Epoch Number: 4
+        Average Training Loss: 0.0407
+        Training Accuracy: 0.9866
+        Validation Accuracy: 0.9743
+        Average Validation Loss: 0.0823
+
+        Epoch Number: 5
+        Average Training Loss: 0.0249
+        Training Accuracy: 0.9924
+        Validation Accuracy: 0.9709
+        Average Validation Loss: 0.1017
+
+    Third Run: (Adam, learning rate 0.001, batch size 32, with training and validation but no test. Training accuracy/loss continues to improve until the end, but validation accuracy is peaking about halfway through. Slighter lighter overfitting on this run.)
+        Epoch Number: 1
+        Average Training Loss: 0.2200
+        Training Accuracy: 0.9282
+        Validation Accuracy: 0.9672
+        Average Validation Loss: 0.0939
+
+        Epoch Number: 2
+        Average Training Loss: 0.0785
+        Training Accuracy: 0.9744
+        Validation Accuracy: 0.9704
+        Average Validation Loss: 0.0863
+
+        Epoch Number: 3
+        Average Training Loss: 0.0488
+        Training Accuracy: 0.9844
+        Validation Accuracy: 0.9699
+        Average Validation Loss: 0.0953
+
+        Epoch Number: 4
+        Average Training Loss: 0.0429
+        Training Accuracy: 0.9862
+        Validation Accuracy: 0.9773
+        Average Validation Loss: 0.0710
+
+        Epoch Number: 5
+        Average Training Loss: 0.0334
+        Training Accuracy: 0.9892
+        Validation Accuracy: 0.9763
+        Average Validation Loss: 0.0825
+
+    Fourth Run: (Adam, learning rate 0.001, batch size 32, with training and validation but no test. Training accuracy/loss continues to improve until the end, and this time validation accuracy was best on the last batch)
+        Epoch Number: 1
+        Average Training Loss: 0.2175
+        Training Accuracy: 0.9305
+        Validation Accuracy: 0.9640
+        Average Validation Loss: 0.1022
+
+        Epoch Number: 2
+        Average Training Loss: 0.0824
+        Training Accuracy: 0.9724
+        Validation Accuracy: 0.9741
+        Average Validation Loss: 0.0771
+
+        Epoch Number: 3
+        Average Training Loss: 0.0531
+        Training Accuracy: 0.9835
+        Validation Accuracy: 0.9617
+        Average Validation Loss: 0.1274
+
+        Epoch Number: 4
+        Average Training Loss: 0.0342
+        Training Accuracy: 0.9894
+        Validation Accuracy: 0.9681
+        Average Validation Loss: 0.0967
+
+        Epoch Number: 5
+        Average Training Loss: 0.0349
+        Training Accuracy: 0.9893
+        Validation Accuracy: 0.9748
+        Average Validation Loss: 0.0743
+    
+    Fifth Run: (Adam, learning rate 0.001, batch size 32, with training and validation but no test. Validation accuracy here kept creeping up to 97.7% at epoch 5, and validation loss dipped at epoch 4 and stayed low)
+        Epoch Number: 1
+        Average Training Loss: 0.2149
+        Training Accuracy: 0.9316
+        Validation Accuracy: 0.9716
+        Average Validation Loss: 0.0901
+
+        Epoch Number: 2
+        Average Training Loss: 0.0796
+        Training Accuracy: 0.9745
+        Validation Accuracy: 0.9674
+        Average Validation Loss: 0.1020
+
+        Epoch Number: 3
+        Average Training Loss: 0.0542
+        Training Accuracy: 0.9826
+        Validation Accuracy: 0.9686
+        Average Validation Loss: 0.0956
+
+        Epoch Number: 4
+        Average Training Loss: 0.0395
+        Training Accuracy: 0.9871
+        Validation Accuracy: 0.9765
+        Average Validation Loss: 0.0749
+
+        Epoch Number: 5
+        Average Training Loss: 0.0333
+        Training Accuracy: 0.9902
+        Validation Accuracy: 0.9768
+        Average Validation Loss: 0.0764
+
+- Final test accuracy (Adam, learning rate 0.001, batch size 32, )
+    Epoch Number: 1
+    Average Training Loss: 0.2165
+    Training Accuracy: 0.9302
+    Validation Accuracy: 0.9691
+    Average Validation Loss: 0.0936
+
+    Epoch Number: 2
+    Average Training Loss: 0.0771
+    Training Accuracy: 0.9751
+    Validation Accuracy: 0.9760
+    Average Validation Loss: 0.0766
+
+    Epoch Number: 3
+    Average Training Loss: 0.0487
+    Training Accuracy: 0.9843
+    Validation Accuracy: 0.9709
+    Average Validation Loss: 0.0876
+
+    Epoch Number: 4
+    Average Training Loss: 0.0428
+    Training Accuracy: 0.9866
+    Validation Accuracy: 0.9760
+    Average Validation Loss: 0.0787
+
+    Epoch Number: 5
+    Average Training Loss: 0.0252
+    Training Accuracy: 0.9923
+    Validation Accuracy: 0.9691
+    Average Validation Loss: 0.0992
+
+    accuracy: 0.9760
+
+    Loss plot: training loss falls steadily from 0.22 to 0.025. 
+    Validation loss bottoms out near 0.077 at epoch 2 and climbs back to about 0.099 by epoch 5. 
+    Accuracy plot: training accuracy climbs to 99.2%, while validation accuracy stays flat between about 97.0% and 97.6%.
+
+    C:\Users\beckw\OneDrive\Desktop\Coding Projects\EuroSAT-Land-Cover-Classifier\training_curves.png
+
+
+- Experiment with only the new final layer (model.fc):
+    Epoch Number: 1
+    Average Training Loss: 1.4044
+    Training Accuracy: 0.6323
+    Validation Accuracy: 0.8123
+    Average Validation Loss: 0.8647
+
+    Epoch Number: 2
+    Average Training Loss: 0.7443
+    Training Accuracy: 0.8238
+    Validation Accuracy: 0.8541
+    Average Validation Loss: 0.5890
+
+    Epoch Number: 3
+    Average Training Loss: 0.5686
+    Training Accuracy: 0.8514
+    Validation Accuracy: 0.8689
+    Average Validation Loss: 0.4804
+
+    Epoch Number: 4
+    Average Training Loss: 0.4863
+    Training Accuracy: 0.8670
+    Validation Accuracy: 0.8835
+    Average Validation Loss: 0.4108
+
+    Epoch Number: 5
+    Average Training Loss: 0.4305
+    Training Accuracy: 0.8774
+    Validation Accuracy: 0.8916
+    Average Validation Loss: 0.3661
+
+    accuracy: 0.8916
+
+    C:\Users\beckw\OneDrive\Desktop\Coding Projects\EuroSAT-Land-Cover-Classifier\training_curves_final_layer_only.png
+
+    - Final layer only: validation accuracy reaches 89.2% after 5 epochs and is still rising, with loss still falling. Whole-network fine-tuning reached about 97% to 97.6%, so training the whole network is the clear winner on validation data.
+    - No overfitting here: training and validation lines move together, and validation is even above training. That's expected, because training numbers are averaged over each epoch while the model is still improving. A model with only 5,130 trainable weights has little capacity to memorize the training set.
+    - Fairness caveat for your notes: final-layer-only hadn't flattened out at epoch 5, so with many more epochs the gap would shrink somewhat. The honest statement is "after 5 epochs with the same settings, fine-tuning the whole network scored about 8 points higher on validation."
+    - Epoch time: it was unchanged, which suggests the GPU isn't the bottleneck. Earlier you saw high CPU usage, and a likely cause is the CPU resizing and normalizing each image for every batch, which takes about the same time whether or not the backbone is frozen. That's a guess you could test, but it isn't needed for this project.
+    - A detail for accuracy in the write-up: "frozen" means the weights don't change. The BatchNorm layers in ResNet still update their running averages while the model is in training mode, so the backbone isn't strictly untouched. For this project it's enough to say you froze the pretrained weights.

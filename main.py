@@ -14,10 +14,16 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 # Load RESNET18 model with ImageNet(default) weights
 model = models.resnet18(weights = models.ResNet18_Weights.DEFAULT)
+
+# loop to freeze the pretrained layers so a test can be run on only the new final layer
+for parameter in model.parameters():
+    parameter.requires_grad = False
+
 # replaces the 1,000-output layer with a new 10-output layer for the land-cover classes
 model.fc = nn.Linear(in_features=512, out_features=10)
 # Set the model to use my GPU
 model.to(device)
+print(sum(p.numel() for p in model.parameters() if p.requires_grad))
 
 # Create loss function (will later be used to determine how good or bad model output is)
 loss_function = nn.CrossEntropyLoss()
@@ -25,9 +31,11 @@ loss_function = nn.CrossEntropyLoss()
 optimizer = optim.Adam(model.parameters(), lr=0.0001)
 
 
+
+
 # Transforms the data so that the tensors have the shape (C x H x W), with values (3, 224, 224)
 transform = T.Compose([
-    T.Resize((224, 224)),
+    T.Resize((224, 224)), # resize images to 224x224 pixels from 64x64
     T.ToTensor(),
     T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
 ])
@@ -77,41 +85,103 @@ test_set_loader = DataLoader(
     batch_size=32
 )
 
+# function to check validation accuracy
+def evaluate(loader):
+    model.eval()
+    correct = 0
+    with torch.no_grad():
+        for images, labels in loader:
+            images = images.to(device)
+            labels = labels.to(device)
 
-# Training Loop
-model.train()
-loss_total = 0;
-for images, labels in train_set_loader:
-    images = images.to(device)
-    labels = labels.to(device)
+            outputs = model(images)
+            validation_predictions = torch.Tensor.argmax(outputs, dim=1)
+            correct += (validation_predictions == labels).sum().item()
 
-    outputs = model(images)
-    loss = loss_function(outputs, labels)
-    optimizer.zero_grad()
-    loss.backward()
-    optimizer.step()
-    loss_total += loss.item()
+    accuracy = correct / len(loader.dataset)
+    return accuracy
 
-print(loss_total / len(train_set_loader))
 
-# Validation Loop
-model.eval()
-correct = 0
-with torch.no_grad():
-    for images, labels in validation_set_loader:
+average_training_loss_list = [] 
+validation_accuracy_list = []
+training_accuracy_list = []
+average_validation_loss_list = []
+
+curr_best_validation = 0
+
+# epoch loop
+for epoch in range(5):
+
+    # Training Loop
+    model.train() # set model to training mode
+    loss_total = 0
+    training_correct = 0
+    for images, labels in train_set_loader:
         images = images.to(device)
         labels = labels.to(device)
 
         outputs = model(images)
-        predictions = torch.Tensor.argmax(outputs, dim=1)
-        correct += (predictions == labels).sum().item()
+        loss = loss_function(outputs, labels)
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+        loss_total += loss.item()
 
-accuracy = correct / len(validation_set)
-print(accuracy)
+        training_predictions = torch.Tensor.argmax(outputs, dim=1)
+        training_correct += (training_predictions == labels).sum().item()
+
+    average_training_loss = loss_total / len(train_set_loader)
+    training_accuracy = training_correct / len(train_set)
+
+    # Validation Loop
+    model.eval() # set model to evaluation mode
+    correct = 0
+    validation_loss_total = 0;
+    with torch.no_grad():
+        for images, labels in validation_set_loader:
+            images = images.to(device)
+            labels = labels.to(device)
+
+            outputs = model(images)
+            validation_loss = loss_function(outputs, labels)
+            validation_predictions = torch.Tensor.argmax(outputs, dim=1)
+            correct += (validation_predictions == labels).sum().item()
+            validation_loss_total += validation_loss.item()
+
+    accuracy = correct / len(validation_set)
+    average_validation_loss = validation_loss_total / len(validation_set_loader)
+
+    print(f"Epoch Number: {epoch + 1}\nAverage Training Loss: {average_training_loss:.4f}\nTraining Accuracy: {training_accuracy:.4f}\nValidation Accuracy: {accuracy:.4f}\nAverage Validation Loss: {average_validation_loss:.4f}\n")
+
+    average_training_loss_list.append(average_training_loss)
+    validation_accuracy_list.append(accuracy)
+    training_accuracy_list.append(training_accuracy)
+    average_validation_loss_list.append(average_validation_loss)
+
+    if accuracy > curr_best_validation:
+        curr_best_validation = accuracy
+        torch.save(model.state_dict(), "best_model_final_layer_only.pth")
+
+# load best weights from epoch
+model.load_state_dict(torch.load("best_model_final_layer_only.pth", map_location=device))
+
+print(evaluate(validation_set_loader))
 
 
 
+# training curve plots
+fig, ax = plt.subplots(1, 2)
 
+ax[0].plot(average_training_loss_list, label="Training Loss")
+ax[0].plot(average_validation_loss_list, label="Validation Loss")
+ax[0].set_title("Training/Validation Loss")
+ax[0].legend()
+
+ax[1].plot(training_accuracy_list, label="Training Accuracy")
+ax[1].plot(validation_accuracy_list, label="Validation Accuracy")
+ax[1].set_title("Training/Validation Accuracy")
+ax[1].legend()
+plt.savefig("training_curves_final_layer_only.png")
 
 
 

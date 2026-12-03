@@ -24,7 +24,7 @@ A PyTorch image classifier that sorts satellite images into 10 land-cover classe
 ![Training curves](training_curves.png)
 
 ### Training:
-Six full training runs were done with identical settings and the scores showed a consistent pattern. Validation accuracy climbed quickly in the first epoch or two, then tapered off,sometimes climbing slightly towards the end and sometimes falling off slightly. Training loss tended to decrease until the run was over.
+Six full training runs were done with identical settings and the scores showed a consistent pattern. Validation accuracy climbed quickly in the first epoch or two, then tapered off, sometimes climbing slightly towards the end and sometimes falling off slightly. Training loss tended to decrease until the run was over.
 
 ### Training on final layer only:
 One test trained on only the final layer and froze the weights, and reached 89.2% validation accuracy after 5 epochs. This means that the model trained on the whole network was pretty far ahead. However, the frozen model was still improving at epoch 5, so given more training time maybe it would be closer or better.
